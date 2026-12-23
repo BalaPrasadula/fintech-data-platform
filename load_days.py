@@ -3,6 +3,8 @@ import os
 import logging
 import time
 from pathlib import Path
+import argparse
+from datetime import date, timedelta
 
 import requests
 
@@ -83,7 +85,12 @@ def load_day(day):
     log.info(f"{day} saved {len(complaints)} complaints")
 
 
-days = ["2026-11-04", "2026-11-05", "2026-11-06"]
+parser = argparse.ArgumentParser(description="Load CFPB complaints for a date range")
+parser.add_argument("start", type=date.fromisoformat, help="First day, YYYY-MM-DD")
+parser.add_argument("end", type=date.fromisoformat, help="Last day, YYYY-MM-DD")
+args = parser.parse_args()
 
-for day in days:
-    load_day(day)
+day = args.start
+while day <= args.end:
+    load_day(day.isoformat())
+    day = day + timedelta(days=1)
