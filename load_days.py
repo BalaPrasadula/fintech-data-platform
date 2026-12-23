@@ -1,5 +1,6 @@
 import json
 import os
+import logging
 import time
 from pathlib import Path
 
@@ -7,6 +8,18 @@ import requests
 
 URL = "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/"
 DATA_DIR = Path(os.environ["DATA_DIR"])
+
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler(DATA_DIR / "load_days.log"),
+    ],
+)
+log = logging.getLogger("load_days")
 
 PRODUCTS = [
     "Checking or savings account",
@@ -23,9 +36,10 @@ def get_with_retry(params):
             return response.json()
         except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
             if attempt == 4:
+                log.error("Gave up after 4 tries")
                 raise
             wait = 5 * 2 ** (attempt - 1)
-            print("Try", attempt, "failed. Waiting", wait, "seconds")
+            log.warning(f"Try {attempt} failed. Waiting {wait} seconds")
             time.sleep(wait)
 
 def load_day(day):
@@ -66,7 +80,7 @@ def load_day(day):
     with open(folder / f"{day}.json", "w") as file:
         json.dump(complaints, file, indent=2)
 
-    print(day, "saved", len(complaints), "complaints")
+    log.info(f"{day} saved {len(complaints)} complaints")
 
 
 days = ["2026-11-04", "2026-11-05", "2026-11-06"]
